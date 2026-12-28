@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>流量展品</title>
+  <title>SyVape</title>
   <style>
     :root {
       --bg: #080a10;
@@ -768,8 +768,8 @@
 
     <aside class="panel">
       <section class="description-card">
-        <p class="category-label" id="categoryLabel">品类 01</p>
-        <h1 class="title" id="title">蓝色展品</h1>
+        <p class="category-label" id="categoryLabel">口味 01</p>
+        <h1 class="title" id="title">展品</h1>
         <p class="description" id="description">这里是展品描述。</p>
         <div class="meta-row">
           <span class="meta-dot"></span>
@@ -777,9 +777,9 @@
         </div>
       </section>
 
-      <section class="category-section" aria-label="品类选择">
+      <section class="category-section" aria-label="口味选择">
         <div class="category-head">
-          <h2>品类</h2>
+          <h2>口味</h2>
         </div>
         <div class="category-scroll" id="categoryScroll"></div>
       </section>
@@ -1100,7 +1100,7 @@
       if (!items.length) {
         titleEl.textContent = '暂无展品';
         descEl.textContent = '请在 categoryPages 中为当前分类添加 items。';
-        labelEl.textContent = '品类 00';
+        labelEl.textContent = '口味 00';
         counterEl.textContent = '00 / 00';
         return;
       }
@@ -1121,7 +1121,7 @@
       const active = items[current];
       titleEl.textContent = active.name;
       descEl.textContent = active.description;
-      labelEl.textContent = `品类 ${String(current + 1).padStart(2, '0')}`;
+      labelEl.textContent = `口味 ${String(current + 1).padStart(2, '0')}`;
       counterEl.textContent = `${String(current + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
       preloadMobileNeighbors();
     }
@@ -1253,7 +1253,7 @@
       updateCategoryActive();
       renderMenu();
 
-      document.title = `${page.name} - 流量展品`;
+      document.title = `${page.name} - SyVape`;
 
       if (options.replaceHash) {
         const hash = `#/${encodeURIComponent(page.id)}`;
