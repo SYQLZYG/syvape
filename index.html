@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>SyVape</title>
+  <title>流量展品</title>
   <style>
     :root {
       --bg: #080a10;
@@ -124,6 +124,10 @@
       box-shadow: 0 34px 90px rgba(0,0,0,.52);
     }
 
+    .card {
+      background: linear-gradient(145deg, #171d2b, #0d1220);
+    }
+
     .card img {
       width: 100%;
       height: 100%;
@@ -133,12 +137,30 @@
       -webkit-user-drag: none;
     }
 
+    .drum.windowed .card img {
+      opacity: 0;
+      transition: opacity .32s ease;
+    }
+
+    .drum.windowed .card img.loaded {
+      opacity: 1;
+    }
+
     .card::after {
       content: "";
       position: absolute;
       inset: 0;
       pointer-events: none;
       background: linear-gradient(135deg, rgba(255,255,255,.18), transparent 30%, transparent 70%, rgba(255,255,255,.06));
+    }
+
+    /* 手机端只保留当前图及前后缓冲图，降低模糊和阴影带来的 GPU 压力。 */
+    .drum.windowed .card {
+      transition-duration: .72s;
+    }
+
+    .drum.no-transition .card {
+      transition: none !important;
     }
 
     .glass-button {
@@ -746,7 +768,7 @@
 
     <aside class="panel">
       <section class="description-card">
-        <p class="category-label" id="categoryLabel">口味 01</p>
+        <p class="category-label" id="categoryLabel">品类 01</p>
         <h1 class="title" id="title">蓝色展品</h1>
         <p class="description" id="description">这里是展品描述。</p>
         <div class="meta-row">
@@ -755,9 +777,9 @@
         </div>
       </section>
 
-      <section class="category-section" aria-label="口味选择">
+      <section class="category-section" aria-label="品类选择">
         <div class="category-head">
-          <h2>口味</h2>
+          <h2>品类</h2>
         </div>
         <div class="category-scroll" id="categoryScroll"></div>
       </section>
@@ -899,80 +921,209 @@
     let animating = false;
     let touchStartX = null;
     let cards = [];
+    let renderMode = 'desktop';
+
+    // 手机端固定 11 个槽位：当前图前后各 5 张，切换时只复用槽位，不临时创建节点。
+    const MOBILE_RANGE = 5;
+    const MOBILE_BUFFER = MOBILE_RANGE;
+    const preloadedImages = new Set();
+
+    function mod(value, length) {
+      return ((value % length) + length) % length;
+    }
+
+    function shouldUseMobileWindowing() {
+      return window.matchMedia('(max-width: 900px)').matches;
+    }
 
     function createImage(item) {
       const img = document.createElement('img');
-      img.src = item.image;
       img.alt = item.name;
       img.loading = 'eager';
+      img.addEventListener('load', () => img.classList.add('loaded'));
       img.addEventListener('error', () => {
+        img.classList.add('loaded');
         img.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
           <svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
             <rect width="800" height="800" fill="#171d2b"/>
             <text x="400" y="410" text-anchor="middle" fill="#8b95aa" font-size="34" font-family="sans-serif">图片待替换</text>
           </svg>`);
       });
+      img.src = item.image;
+      if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
       return img;
+    }
+
+    function setCardItem(card, item, index) {
+      const img = card.querySelector('img');
+      if (img.dataset.src !== item.image) {
+        img.classList.remove('loaded');
+        img.dataset.src = item.image;
+        img.alt = item.name;
+        img.src = item.image;
+        if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
+      }
+      card.dataset.itemIndex = String(index);
     }
 
     function buildCards() {
       drum.innerHTML = '';
-      cards = items.map(item => {
-        const card = document.createElement('article');
-        card.className = 'card';
-        card.appendChild(createImage(item));
-        drum.appendChild(card);
-        return card;
+      cards = [];
+      renderMode = shouldUseMobileWindowing() ? 'mobile' : 'desktop';
+      drum.classList.toggle('windowed', renderMode === 'mobile');
+      drum.classList.remove('no-transition');
+
+      if (renderMode === 'mobile') {
+        const n = items.length;
+        for (let offset = -MOBILE_BUFFER; offset <= MOBILE_BUFFER; offset += 1) {
+          const index = mod(current + offset, n);
+          const card = document.createElement('article');
+          card.className = 'card';
+          card.dataset.offset = String(offset);
+          card.dataset.itemIndex = String(index);
+          card.appendChild(createImage(items[index]));
+          drum.appendChild(card);
+          cards.push(card);
+        }
+      } else {
+        cards = items.map((item, index) => {
+          const card = document.createElement('article');
+          card.className = 'card';
+          card.dataset.itemIndex = String(index);
+          card.appendChild(createImage(item));
+          drum.appendChild(card);
+          return card;
+        });
+      }
+    }
+
+    function getDrumMetrics() {
+      const width = drum.clientWidth || 600;
+      const isDesktop = window.matchMedia('(min-width: 901px)').matches;
+      const radius = width * (isDesktop ? 0.27 : 0.44);
+      const gap = renderMode === 'mobile'
+        ? Math.max(16, Math.min(44, 320 / items.length))
+        : (items.length > 6 ? Math.min(44, 320 / items.length) : 44);
+      return { width, radius, gap };
+    }
+
+    function applyCardPosition(card, rel, metrics, mobile) {
+      const deg = rel * metrics.gap;
+      const rad = deg * Math.PI / 180;
+      const absDeg = Math.abs(deg);
+
+      const x = Math.sin(rad) * metrics.radius;
+      const y = (1 - Math.cos(rad)) * metrics.radius * 0.10;
+      const rotate = Math.max(-13, Math.min(13, deg * 0.28));
+      const scale = 1 - Math.min(absDeg, 96) / 96 * 0.34;
+      const blur = mobile
+        ? Math.min(absDeg, 96) / 96 * 3.2
+        : Math.min(absDeg, 96) / 96 * 6;
+
+      card.style.boxShadow = absDeg < 1
+        ? (mobile
+          ? '0 26px 70px rgba(0,0,0,.56), 0 0 0 1px rgba(255,255,255,.18), 0 0 42px rgba(120,190,255,.1)'
+          : '0 34px 90px rgba(0,0,0,.58), 0 0 0 1px rgba(255,255,255,.2), 0 0 60px rgba(120,190,255,.12)')
+        : (mobile ? '0 18px 48px rgba(0,0,0,.46)' : '0 26px 70px rgba(0,0,0,.5)');
+
+      const opacity = absDeg > 78 ? 0 : Math.max(0, 1 - absDeg / 92) * 0.92 + (absDeg < 1 ? 0.08 : 0);
+
+      card.style.transform =
+        `translate3d(calc(-50% + ${x.toFixed(2)}px), calc(-50% + ${y.toFixed(2)}px), 0) rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      card.style.opacity = opacity.toFixed(3);
+      card.style.filter = blur < 0.35 ? 'none' : `blur(${blur.toFixed(2)}px)`;
+      card.style.zIndex = String(Math.round(200 - absDeg * 2));
+      card.style.pointerEvents = absDeg < 1 ? 'auto' : 'none';
+      card.style.visibility = absDeg > 78 ? 'hidden' : 'visible';
+    }
+
+    function instantMobileReconcile(metrics) {
+      drum.classList.add('no-transition');
+      cards.forEach((card, slot) => {
+        const offset = slot - MOBILE_BUFFER;
+        const index = mod(current + offset, items.length);
+        card.dataset.offset = String(offset);
+        setCardItem(card, items[index], index);
+        applyCardPosition(card, offset, metrics, true);
+      });
+      void drum.offsetWidth;
+      requestAnimationFrame(() => drum.classList.remove('no-transition'));
+    }
+
+    function layoutMobile(delta, metrics) {
+      const n = items.length;
+
+      // 跨多张切换时直接对齐，避免大量节点同时长距离飞行。
+      if (Math.abs(delta) > 1) {
+        instantMobileReconcile(metrics);
+        return;
+      }
+
+      cards.forEach(card => {
+        const oldOffset = Number(card.dataset.offset);
+        const newOffset = oldOffset - delta;
+
+        if (newOffset < -MOBILE_BUFFER || newOffset > MOBILE_BUFFER) {
+          // 越界卡片已经位于隐藏区，直接无动画换到另一侧，避免等待定时器。
+          const targetOffset = delta > 0 ? MOBILE_BUFFER : -MOBILE_BUFFER;
+          const index = mod(current + targetOffset, n);
+          card.dataset.offset = String(targetOffset);
+          setCardItem(card, items[index], index);
+          card.style.transition = 'none';
+          applyCardPosition(card, targetOffset, metrics, true);
+          void card.offsetWidth;
+          card.style.transition = '';
+          return;
+        }
+
+        const index = mod(current + newOffset, n);
+        card.dataset.offset = String(newOffset);
+        setCardItem(card, items[index], index);
+        applyCardPosition(card, newOffset, metrics, true);
       });
     }
 
-    function layout() {
+    function preloadMobileNeighbors() {
+      if (renderMode !== 'mobile') return;
+      for (let offset = -MOBILE_RANGE; offset <= MOBILE_RANGE; offset += 1) {
+        const item = items[mod(current + offset, items.length)];
+        if (item && item.image && !preloadedImages.has(item.image)) {
+          preloadedImages.add(item.image);
+          const preload = new Image();
+          preload.decoding = 'async';
+          preload.src = item.image;
+        }
+      }
+    }
+
+    function layout(delta = 0) {
       if (!items.length) {
         titleEl.textContent = '暂无展品';
         descEl.textContent = '请在 categoryPages 中为当前分类添加 items。';
-        labelEl.textContent = '口味 00';
+        labelEl.textContent = '品类 00';
         counterEl.textContent = '00 / 00';
         return;
       }
 
       const n = items.length;
-      const width = drum.clientWidth || 600;
-      const isDesktop = window.matchMedia('(min-width: 901px)').matches;
-      const radius = width * (isDesktop ? 0.27 : 0.44);
-      const gap = items.length > 6 ? Math.min(44, 320 / items.length) : 44;
+      const metrics = getDrumMetrics();
 
-      cards.forEach((card, index) => {
-        let rel = ((index - current) % n + n) % n;
-        if (rel > n / 2) rel -= n;
-
-        const deg = rel * gap;
-        const rad = deg * Math.PI / 180;
-        const absDeg = Math.abs(deg);
-
-        const x = Math.sin(rad) * radius;
-        const y = (1 - Math.cos(rad)) * radius * 0.10;
-        const rotate = Math.max(-13, Math.min(13, deg * 0.28));
-        const scale = 1 - Math.min(absDeg, 96) / 96 * 0.34;
-        const blur = Math.min(absDeg, 96) / 96 * 6;
-        card.style.boxShadow = absDeg < 1
-          ? '0 34px 90px rgba(0,0,0,.58), 0 0 0 1px rgba(255,255,255,.2), 0 0 60px rgba(120,190,255,.12)'
-          : '0 26px 70px rgba(0,0,0,.5)';
-        const opacity = absDeg > 78 ? 0 : Math.max(0, 1 - absDeg / 92) * 0.92 + (absDeg < 1 ? 0.08 : 0);
-
-        card.style.transform =
-          `translate3d(calc(-50% + ${x.toFixed(2)}px), calc(-50% + ${y.toFixed(2)}px), 0) rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-        card.style.opacity = opacity.toFixed(3);
-        card.style.filter = blur < 0.35 ? 'none' : `blur(${blur.toFixed(2)}px)`;
-        card.style.zIndex = String(Math.round(200 - absDeg * 2));
-        card.style.pointerEvents = absDeg < 1 ? 'auto' : 'none';
-        card.style.visibility = absDeg > 78 ? 'hidden' : 'visible';
-      });
+      if (renderMode === 'mobile') {
+        layoutMobile(delta, metrics);
+      } else {
+        cards.forEach((card, index) => {
+          let rel = mod(index - current, n);
+          if (rel > n / 2) rel -= n;
+          applyCardPosition(card, rel, metrics, false);
+        });
+      }
 
       const active = items[current];
       titleEl.textContent = active.name;
       descEl.textContent = active.description;
-      labelEl.textContent = `口味 ${String(current + 1).padStart(2, '0')}`;
+      labelEl.textContent = `品类 ${String(current + 1).padStart(2, '0')}`;
       counterEl.textContent = `${String(current + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+      preloadMobileNeighbors();
     }
 
     function buildCategories() {
@@ -1013,11 +1164,16 @@
 
     function goTo(index) {
       if (!items.length) return;
-      const target = ((index % items.length) + items.length) % items.length;
+      const n = items.length;
+      const target = mod(index, n);
       if (target === current) return;
 
+      let delta = target - current;
+      if (delta > n / 2) delta -= n;
+      if (delta < -n / 2) delta += n;
+
       current = target;
-      layout();
+      layout(delta);
       updateCategoryActive();
     }
 
@@ -1097,7 +1253,7 @@
       updateCategoryActive();
       renderMenu();
 
-      document.title = `${page.name} - SyVape`;
+      document.title = `${page.name} - 流量展品`;
 
       if (options.replaceHash) {
         const hash = `#/${encodeURIComponent(page.id)}`;
@@ -1165,9 +1321,20 @@
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
+        const nextMode = shouldUseMobileWindowing() ? 'mobile' : 'desktop';
+        if (nextMode !== renderMode) {
+          buildCards();
+        }
         measureDescriptionHeight();
         layout();
       }, 120);
+    });
+
+    const mobileModeQuery = window.matchMedia('(max-width: 900px)');
+    mobileModeQuery.addEventListener('change', () => {
+      buildCards();
+      measureDescriptionHeight();
+      layout();
     });
 
     loadCategory(getCategoryIdFromHash(), { replaceHash: true });
