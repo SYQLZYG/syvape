@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SyVape</title>
+  <style>
+    :root {
+      --bg: #080a10;
+      --text: #f7f9ff;
+      --muted: rgba(247, 249, 255, .58);
+      --line: rgba(255, 255, 255, .13);
+      --accent: #9be7ff;
+      --radius: 26px;
+      --ease: cubic-bezier(.18, .82, .22, 1);
+      --menu-top: max(clamp(16px, 2.4vw, 30px), env(safe-area-inset-top));
+      --menu-right: max(clamp(16px, 2.4vw, 30px), env(safe-area-inset-right));
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(74, 126, 210, .24), transparent 32%),
+        radial-gradient(circle at 88% 72%, rgba(142, 82, 205, .18), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at center, black, transparent 82%);
+    }
+
+    button { font: inherit; }
+
+    .app {
+      position: relative;
+      width: min(1500px, 100%);
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: clamp(18px, 3vw, 42px);
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
+      gap: clamp(24px, 4vw, 64px);
+    }
+
+    .visual-column {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .gallery {
+      position: relative;
+      flex: 0 0 auto;
+      height: clamp(440px, 60vh, 680px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+      border-radius: 36px;
+      touch-action: pan-y;
+    }
+
+    .controls {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(18px, 3vw, 30px);
+      padding: clamp(10px, 2vh, 18px) 0 4px;
+    }
+
+    .gallery::before {
+      content: "";
+      position: absolute;
+      width: 72%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: rgba(99, 170, 255, .16);
+      filter: blur(90px);
+      pointer-events: none;
+    }
+
+    .drum {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(94vh, 980px);
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%);
+    }
+
+    .card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(56%, 470px);
+      aspect-ratio: 1 / 1;
+      margin: 0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(.92);
+      filter: none;
+      transition:
+        transform .86s var(--ease),
+        opacity .86s var(--ease),
+        filter .86s var(--ease);
+      box-shadow: 0 34px 90px rgba(0,0,0,.52);
+    }
+
+    .card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(255,255,255,.18), transparent 30%, transparent 70%, rgba(255,255,255,.06));
+    }
+
+    .glass-button {
+      position: relative;
+      z-index: 20;
+      width: 56px;
+      height: 56px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 50%;
+      color: rgba(255,255,255,.86);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.045)),
+        rgba(13, 18, 31, .34);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.34),
+        0 16px 40px rgba(0,0,0,.28);
+      cursor: pointer;
+      transition: transform .25s ease, color .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+
+    .glass-button:hover,
+    .glass-button:focus-visible {
+      color: #071018;
+      border-color: rgba(255,255,255,.72);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.92), rgba(155,231,255,.62)),
+        rgba(255,255,255,.2);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.8),
+        0 0 34px rgba(155,231,255,.48),
+        0 18px 44px rgba(0,0,0,.34);
+      transform: scale(1.08);
+      outline: none;
+    }
+
+    .glass-button:active { transform: scale(.95); }
+
+    .glass-button svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .logo-mark {
+      position: fixed;
+      top: var(--menu-top);
+      left: max(clamp(16px, 2.4vw, 30px), env(safe-area-inset-left));
+      z-index: 100;
+      width: clamp(69px, 7.5vw, 81px);
+      height: clamp(69px, 7.5vw, 81px);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: clamp(21px, 2.1vw, 27px);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.045)),
+        rgba(13, 18, 31, .34);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.34),
+        0 16px 40px rgba(0,0,0,.28);
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      font: inherit;
+      transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+    }
+
+    .logo-mark:hover,
+    .logo-mark:focus-visible {
+      border-color: rgba(155,231,255,.72);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.5),
+        0 0 28px rgba(155,231,255,.32),
+        0 16px 40px rgba(0,0,0,.28);
+      outline: none;
+    }
+
+    .logo-mark:active { transform: scale(.96); }
+
+    .logo-image,
+    .logo-placeholder {
+      grid-area: 1 / 1;
+    }
+
+    .logo-image {
+      width: 72%;
+      height: 72%;
+      object-fit: contain;
+      border-radius: 10px;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .logo-placeholder {
+      width: 46%;
+      height: 46%;
+      fill: none;
+      stroke: rgba(255,255,255,.62);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 左上角 Logo 点击后展开的图片面板；替换图片时保持 1:1 正方形。 */
+    .logo-panel {
+      position: fixed;
+      top: calc(var(--menu-top) + clamp(69px, 7.5vw, 81px) + 12px);
+      left: max(clamp(16px, 2.4vw, 30px), env(safe-area-inset-left));
+      z-index: 99;
+      width: min(248px, calc(100vw - 32px));
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 22px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.035)),
+        rgba(13, 18, 31, .72);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.2),
+        0 28px 80px rgba(0,0,0,.42);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-8px) scale(.98);
+      transition: opacity .24s ease, transform .24s var(--ease), visibility .24s;
+    }
+
+    .logo-panel.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .logo-panel-image {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 14px;
+      background: rgba(255,255,255,.08);
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .logo-panel-empty {
+      display: none;
+      aspect-ratio: 1 / 1;
+      place-items: center;
+      padding: 18px;
+      border-radius: 14px;
+      color: rgba(255,255,255,.58);
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+      background: rgba(255,255,255,.06);
+    }
+
+    .logo-panel.is-missing .logo-panel-image { display: none; }
+    .logo-panel.is-missing .logo-panel-empty { display: grid; }
+
+    .menu-toggle {
+      position: fixed;
+      top: var(--menu-top);
+      right: var(--menu-right);
+      z-index: 100;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      padding: 0 clamp(15px, 1.8vw, 20px);
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 999px;
+      color: rgba(255,255,255,.88);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.045)),
+        rgba(13, 18, 31, .34);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.34),
+        0 16px 40px rgba(0,0,0,.28);
+      cursor: pointer;
+      transition: transform .25s ease, color .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+
+    .menu-toggle:hover,
+    .menu-toggle:focus-visible {
+      color: #071018;
+      border-color: rgba(255,255,255,.72);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.92), rgba(155,231,255,.62)),
+        rgba(255,255,255,.2);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.8),
+        0 0 34px rgba(155,231,255,.48),
+        0 18px 44px rgba(0,0,0,.34);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .menu-toggle:active { transform: scale(.96); }
+
+    .menu-toggle svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .menu-panel {
+      position: fixed;
+      top: calc(var(--menu-top) + 54px);
+      right: var(--menu-right);
+      z-index: 99;
+      width: min(300px, calc(100vw - 32px));
+      max-height: calc(100svh - 110px);
+      overflow-y: auto;
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 22px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.035)),
+        rgba(13, 18, 31, .72);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.2),
+        0 28px 80px rgba(0,0,0,.42);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-8px) scale(.98);
+      transition: opacity .24s ease, transform .24s var(--ease), visibility .24s;
+    }
+
+    .menu-panel.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .menu-title {
+      margin: 4px 8px 10px;
+      color: rgba(255,255,255,.58);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .16em;
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      color: rgba(255,255,255,.76);
+      background: rgba(255,255,255,.055);
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .22s ease, color .22s ease, background .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+
+    .menu-item:hover,
+    .menu-item:focus-visible {
+      color: #fff;
+      border-color: rgba(155,231,255,.45);
+      background: rgba(155,231,255,.12);
+      transform: translateX(3px);
+      outline: none;
+    }
+
+    .menu-item.active {
+      color: #071018;
+      border-color: rgba(255,255,255,.72);
+      background: linear-gradient(135deg, #fff, #9be7ff);
+      box-shadow: 0 12px 30px rgba(155,231,255,.24);
+    }
+
+    .menu-item.active::after {
+      content: "当前";
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      opacity: .68;
+    }
+
+    .panel {
+      min-width: 0;
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+      padding: clamp(30px, 5vh, 64px) 0 24px;
+      transform: translateY(14px);
+    }
+
+    .description-card {
+      position: relative;
+      padding: clamp(20px, 2.4vw, 28px);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.11), rgba(255,255,255,.025)),
+        rgba(17, 22, 35, .58);
+      backdrop-filter: blur(28px) saturate(145%);
+      -webkit-backdrop-filter: blur(28px) saturate(145%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.18),
+        0 28px 80px rgba(0,0,0,.32);
+    }
+
+    .category-label {
+      margin: 0 0 9px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(34px, 3.8vw, 58px);
+      line-height: 1.04;
+      letter-spacing: -.06em;
+    }
+
+    .description {
+      margin: 13px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.72;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 15px;
+      color: rgba(255,255,255,.48);
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+
+    .meta-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .category-section { margin-top: 2px; }
+
+    .category-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(10px, 1.4vw, 16px);
+      margin-bottom: clamp(7px, 1vh, 10px);
+    }
+
+    .category-head h2 {
+      margin: 0;
+      font-size: clamp(12px, 1vw, 14px);
+      font-weight: 650;
+      letter-spacing: .12em;
+      color: rgba(255,255,255,.72);
+    }
+
+    .category-scroll {
+      display: flex;
+      flex-wrap: wrap;
+      gap: clamp(8px, 1.1vw, 12px);
+      padding: 3px 0 6px;
+    }
+
+    .category-chip {
+      flex: 0 1 auto;
+      min-height: clamp(38px, 5.2vw, 44px);
+      padding: clamp(8px, 1.2vh, 11px) clamp(13px, 1.6vw, 18px);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: clamp(12px, 1.1vw, 15px);
+      font-size: clamp(13px, 1.05vw, 15px);
+      line-height: 1.2;
+      color: rgba(255,255,255,.68);
+      background: rgba(255,255,255,.055);
+      backdrop-filter: blur(18px);
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .25s ease, color .25s ease, background .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+
+    .category-chip:hover,
+    .category-chip:focus-visible {
+      color: #fff;
+      border-color: rgba(155,231,255,.55);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .category-chip.active {
+      color: #071018;
+      border-color: rgba(255,255,255,.72);
+      background: linear-gradient(135deg, #fff, #9be7ff);
+      box-shadow: 0 12px 30px rgba(155,231,255,.24);
+    }
+
+    @media (min-width: 901px) {
+      .logo-mark {
+        width: clamp(92px, 10vw, 108px);
+        height: clamp(92px, 10vw, 108px);
+        border-radius: clamp(28px, 2.8vw, 36px);
+      }
+
+      .logo-panel {
+        top: calc(var(--menu-top) + clamp(92px, 10vw, 108px) + 14px);
+        width: min(260px, calc(100vw - 32px));
+      }
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        align-content: start;
+        gap: 0;
+        padding: clamp(24px, 6svh, 56px) 0 0;
+      }
+
+      .visual-column {
+        min-height: 0;
+        justify-content: flex-start;
+      }
+
+      .gallery {
+        flex: 0 0 auto;
+        height: clamp(280px, 34svh, 340px);
+        min-height: 0;
+        border-radius: 0;
+      }
+
+      .controls {
+        padding: 2px 0 2px;
+      }
+
+      .drum {
+        width: 96vw;
+      }
+
+      .card {
+        width: min(52%, 250px);
+        border-radius: 20px;
+      }
+
+      .glass-button {
+        width: 46px;
+        height: 46px;
+      }
+
+      .panel {
+        flex: 1;
+        gap: 16px;
+        justify-content: flex-start;
+        padding: 10px 18px calc(24px + env(safe-area-inset-bottom));
+      }
+
+      .description-card {
+        padding: 20px;
+        border-radius: 22px;
+      }
+
+      .title {
+        font-size: clamp(32px, 9.5vw, 44px);
+      }
+
+      .description {
+        margin-top: 11px;
+        font-size: 13.5px;
+        line-height: 1.68;
+      }
+
+      .meta-row { margin-top: 12px; }
+
+      .category-chip:hover {
+        transform: none;
+      }
+
+      .menu-panel {
+        left: auto;
+        width: min(216px, calc(100vw - 32px));
+        max-height: min(58svh, calc(100svh - 120px));
+        padding: 10px;
+        border-radius: 18px;
+      }
+
+      .menu-title {
+        margin: 2px 6px 8px;
+        font-size: 11px;
+      }
+
+      .menu-list {
+        gap: 6px;
+      }
+
+      .menu-item {
+        min-height: 40px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        font-size: 13px;
+      }
+
+      .logo-panel {
+        top: calc(var(--menu-top) + clamp(69px, 7.5vw, 81px) + 10px);
+        width: min(216px, calc(100vw - 32px));
+      }
+    }
+
+    @media (max-width: 430px) {
+      .drum { width: 96vw; }
+      .card { width: 52%; }
+      .glass-button { width: 42px; height: 42px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Logo 展示位：将 images/logo.png 替换为你的 Logo 路径；也可以直接把下面的 img 换成自己的图片标签。 -->
+  <button class="logo-mark" id="logoToggle" type="button" aria-label="打开图片" aria-haspopup="dialog" aria-expanded="false" aria-controls="logoPanel">
+    <svg class="logo-placeholder" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3l7 4v10l-7 4-7-4V7l7-4z"></path>
+      <path d="M12 3v18M5 7l7 4 7-4"></path>
+    </svg>
+    <img class="logo-image" src="images/logo.png" alt="品牌 Logo" onerror="this.remove()">
+  </button>
+
+  <!-- 左上角 Logo 图片面板：将 images/wx.png 替换为实际图片，建议使用 1:1 正方形图片。 -->
+  <div class="logo-panel" id="logoPanel" role="dialog" aria-label="图片" aria-hidden="true">
+    <img class="logo-panel-image" src="images/wx.png" alt="图片" onerror="this.closest('.logo-panel').classList.add('is-missing')">
+    <div class="logo-panel-empty">请放置 images/wx.png<br>建议使用 1:1 正方形图片</div>
+  </div>
+
+  <button class="menu-toggle" id="menuToggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16"></path>
+    </svg>
+    <span>菜单</span>
+  </button>
+
+  <div class="menu-panel" id="menuPanel" role="menu" aria-hidden="true">
+    <div class="menu-title">选择分类</div>
+    <div class="menu-list" id="menuList"></div>
+  </div>
+
+  <main class="app">
+    <div class="visual-column">
+      <section class="gallery" aria-label="展品展示，可左右滑动切换">
+        <div class="drum" id="drum"></div>
+      </section>
+      <div class="controls">
+        <button class="glass-button prev" id="prevBtn" type="button" aria-label="上一张">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+        <button class="glass-button next" id="nextBtn" type="button" aria-label="下一张">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <section class="description-card">
+        <p class="category-label" id="categoryLabel">口味 01</p>
+        <h1 class="title" id="title">蓝色展品</h1>
+        <p class="description" id="description">这里是展品描述。</p>
+        <div class="meta-row">
+          <span class="meta-dot"></span>
+          <span id="counter">01 / 04</span>
+        </div>
+      </section>
+
+      <section class="category-section" aria-label="口味选择">
+        <div class="category-head">
+          <h2>口味</h2>
+        </div>
+        <div class="category-scroll" id="categoryScroll"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    // ============================================================
+    // 一级分类通道：右上角菜单会自动读取这里的分类。
+    // 新增分类：复制下面任意一个 { id, name, items: [...] } 对象，
+    // 1. id：唯一英文标识，会出现在网址 #/id 中，不要重复；
+    // 2. name：菜单中显示的分类名称；
+    // 3. items：该分类页面内的展品列表，每个展品可填写
+    //    name（名称）、image（图片路径或网址）、description（描述）。
+    // 保存后刷新页面，菜单和对应页面会自动出现。
+    // ============================================================
+    const categoryPages = [
+      {
+        id: 'Dash',
+        name: 'DASH',
+        items: [
+          { name: '冰山薄荷', image: 'images/DASH/MentholPlus.avif', description: 'Menthol Plus' },
+          { name: '西瓜冰', image: 'images/DASH/LushIce.avif', description: 'Lush Ice' },
+          { name: '冰爽青柠', image: 'images/DASH/LemonLimeIce.avif', description: 'Lemon Lime Ice' },
+          { name: '薄荷·莫吉托', image: 'images/DASH/Summer Mojito.avif', description: 'Summer Mojito' },
+          { name: '手打柠檬茶', image: 'images/DASH/Sparkling Iced Lemon Tea.avif', description: 'Sparkling Iced Lemon Tea' },
+          { name: '水蜜桃', image: 'images/DASH/Peach Ice.avif', description: 'Peach Ice' },
+          { name: '椰子水', image: 'images/DASH/Coconut Water.avif', description: 'Coconut Water' },
+          { name: '紫晶葡萄', image: 'images/DASH/Tangy Grape.avif', description: 'Tangy Grape' },
+          { name: '蜂蜜柚子茶', image: 'images/DASH/Honey Yuzu Tea.avif', description: 'Honey Yuzu Tea' },
+          { name: '西柚百香果', image: 'images/DASH/Passion Grapefruit.avif', description: 'Passion Grapefruit' },
+          { name: '绿宝蜜瓜', image: 'images/DASH/Sweet Honeydew.avif', description: 'Sweet Honeydew' },
+          { name: '冰红茶', image: 'images/DASH/Lemon Ice Tea.avif', description: 'Lemon Ice Tea' },
+          { name: '荔枝冰', image: 'images/DASH/Lychee Ice.avif', description: 'Lychee Ice' },
+          { name: '铁观音', image: 'images/DASH/Tea Guan Yin King.avif', description: 'Tea Guan Yin King' },
+          { name: '冰葡萄酒', image: 'images/DASH/Red Wine Ice.avif', description: 'Red Wine Ice' },
+          { name: '茉莉龙井', image: 'images/DASH/Jasmine LongJing Tea.avif', description: 'Jasmine LongJing Tea' },
+          { name: '芭乐番石榴', image: 'images/DASH/Pink Guava.avif', description: 'Pink Guava' },
+          { name: '柠檬菠萝', image: 'images/DASH/Lemon Pineapple.avif', description: 'Lemon Pineapple' },
+          { name: '青苹果', image: 'images/DASH/Crisp Green.avif', description: 'Crisp Green' },
+          { name: '青提', image: 'images/DASH/Green Grape.avif', description: 'Green Grape' },
+          { name: '绿豆冰', image: 'images/DASH/Ludou Ice.avif', description: 'Ludou Ice' },
+          { name: '红苹果', image: 'images/DASH/Honeycrisp Apple.avif', description: 'Honeycrisp Apple' },
+          { name: '白雾红尘', image: 'images/DASH/Da Hong Pao Mochi.avif', description: 'Da Hong Pao Mochi' },
+          { name: '洛神花茶', image: 'images/DASH/Hibiscus Ice Tea.avif', description: 'Hibiscus Ice Tea' },
+          { name: '矿泉水', image: 'images/DASH/Mineral Water.avif', description: 'Mineral Water' },
+          { name: '可乐', image: 'images/DASH/Cola Ice.avif', description: 'Cola Ice' },
+          { name: '香芋冰', image: 'images/DASH/Taro Ice.avif', description: 'Taro Ice' },
+          { name: '杨枝甘露', image: 'images/DASH/Mango Sago.avif', description: 'Mango Sago' }
+        ]
+      },
+      {
+        id: 'Dash-x',
+        name: 'DASH X',
+        items: [
+          { name: '椰子水', image: 'images/DASHX/Coconut Water.avif', description: 'Coconut Water' },
+          { name: '茉莉龙井', image: 'images/DASHX/Jasmine LongJing Tea.avif', description: 'Jasmine LongJing Tea' },
+          { name: '西瓜冰', image: 'images/DASHX/Watermelon Ice.avif', description: 'Watermelon Ice' },
+          { name: '青提', image: 'images/DASHX/Green Grape.avif', description: 'Green Grape' },
+          { name: '迈阿密·薄荷', image: 'images/DASHX/Miami Mint.avif', description: 'Miami Mint' },
+          { name: '桃雪松·高山白桃', image: 'images/DASHX/Alpine White Peach.avif', description: 'Alpine White Peach' },
+          { name: '桂花乌龙', image: 'images/DASHX/Floral Oolong.avif', description: 'Floral Oolong' },
+          { name: '奇异果·百香果冰沙', image: 'images/DASHX/Kiwi Passionfruit Smoothie.avif', description: 'Kiwi Passionfruit Smoothie' },
+          { name: '冰川水', image: 'images/DASHX/Glacier Water.avif', description: 'Glacier Water' },
+          { name: '马蹄爽', image: 'images/DASHX/Water Chestnut.avif', description: 'Water Chestnut' },
+          { name: '西柚百香果', image: 'images/DASHX/Passion Grapefruit.avif', description: 'Passion Grapefruit' },
+          { name: '蜂蜜柚子茶', image: 'images/DASHX/Honey Yuzu Tea.avif', description: 'Honey Yuzu Tea' },
+          { name: '锡兰柠檬茶', image: 'images/DASHX/Ceylon Lemon Tea.avif', description: 'Ceylon Lemon Tea' },
+          { name: '大红袍', image: 'images/DASHX/Da Hong Pao.avif', description: 'Da Hong Pao' },
+          { name: '荔枝冰', image: 'images/DASHX/Lychee Bloom.avif', description: 'Lychee Bloom' },
+          { name: '黑龙冰', image: 'images/DASHX/Black Dragon Ice.avif', description: 'Black Dragon Ice' },
+          { name: '盐汽水', image: 'images/DASHX/Salted Fizz.avif', description: 'Salted Fizz' },
+          { name: '洛神花茶', image: 'images/DASHX/Hibiscus Fruit Tea.avif', description: 'Hibiscus Fruit Tea' }
+        ]
+      },
+      {
+        id: 'Hammer',
+        name: 'Hammer',
+        items: [
+          { name: '冰爽青柠', image: 'images/Hammer/Lemon Lime Ice.avif', description: 'Lemon Lime Ice' },
+          { name: '冰山薄荷', image: 'images/Hammer/Iced Mint.avif', description: 'Iced Mint' },
+          { name: '青提', image: 'images/Hammer/Green Grape.avif', description: 'Green Grape' },
+          { name: '冰可乐', image: 'images/Hammer/Ice Cola.avif', description: 'Ice Cola' },
+          { name: '西柚百香果', image: 'images/Hammer/Passion Grapefruit.avif', description: 'Passion Grapefruit' },
+          { name: '草莓口香糖', image: 'images/Hammer/Strawberry Gum.avif', description: 'Strawberry Gum' },
+          { name: '草莓雪冰', image: 'images/Hammer/Strawberry Ice Cream.avif', description: 'Strawberry Ice Cream' },
+          { name: '西瓜冰', image: 'images/Hammer/Lush Ice.avif', description: 'Lush Ice' },
+          { name: '水蜜桃冰', image: 'images/Hammer/Peach Ice.avif', description: 'Peach Ice' },
+          { name: '绿豆冰', image: 'images/Hammer/Ludou Ice.avif', description: 'Ludou Ice' }
+        ]
+      },
+      {
+        id: 'Hammer Ultra',
+        name: 'Hammer Ultra',
+        items: [
+          { name: '柠檬菠萝', image: 'images/Hammer Ultra/Lemon Pineapple.avif', description: 'Lemon Pineapple' },
+          { name: '黑龙冰', image: 'images/Hammer Ultra/Black Dragon Ice.avif', description: 'Black Dragon Ice' },
+          { name: '可乐冰', image: 'images/Hammer Ultra/Cola Ice.avif', description: 'Cola Ice' },
+          { name: '椰子水', image: 'images/Hammer Ultra/Coconut Water.avif', description: 'Coconut Water' },
+          { name: '杨枝甘露', image: 'images/Hammer Ultra/Mango Sago.avif', description: 'Mango Sago' },
+          { name: '青提', image: 'images/Hammer Ultra/Green Grape.avif', description: 'Green Grape' },
+          { name: '茉莉龙井', image: 'images/Hammer Ultra/Jasmine LongJing Tea.avif', description: 'Jasmine LongJing Tea' },
+          { name: '西瓜冰', image: 'images/Hammer Ultra/Watermelon Ice.avif', description: 'Watermelon Ice' }
+        ]
+      },
+      {
+        id: 'Zgar retro',
+        name: 'Zgar Retro',
+        items: [
+          { name: '番石榴芭乐', image: 'images/Zgar Retro/Mixed Guava.jpg', description: 'Mixed Guava' },
+          { name: '玉泉龙井', image: 'images/Zgar Retro/Spring LongJing.jpg', description: 'Spring LongJing' },
+          { name: '蜜桃乌龙', image: 'images/Zgar Retro/Peach Oolong.jpg', description: 'Peach Oolong' },
+          { name: '紫晶葡萄', image: 'images/Zgar Retro/Icy Grape.jpg', description: 'Icy Grape' },
+          { name: '斩铁剑薄荷', image: 'images/Zgar Retro/Mint Fizz.jpg', description: 'Mint Fizz' },
+          { name: '麒麟西瓜', image: 'images/Zgar Retro/Watermelon Fizz.jpg', description: 'Watermelon Fizz' },
+          { name: '矿泉水', image: 'images/Zgar Retro/Icy Aqua.jpg', description: 'Icy Aqua' },
+          { name: '柠檬菠萝', image: 'images/Zgar Retro/Lemon Pineapple.jpg', description: 'Lemon Pineapple' },
+          { name: '零度可乐', image: 'images/Zgar Retro/Zero Cola.jpg', description: 'Zero Cola' },
+          { name: '荔枝冰', image: 'images/Zgar Retro/Lychee Ice.png', description: 'Lychee Ice' }
+        ]
+      }
+    ];
+
+    const drum = document.getElementById('drum');
+    const categoryScroll = document.getElementById('categoryScroll');
+    const titleEl = document.getElementById('title');
+    const descEl = document.getElementById('description');
+    const labelEl = document.getElementById('categoryLabel');
+    const counterEl = document.getElementById('counter');
+    const menuToggle = document.getElementById('menuToggle');
+    const menuPanel = document.getElementById('menuPanel');
+    const menuList = document.getElementById('menuList');
+    const logoToggle = document.getElementById('logoToggle');
+    const logoPanel = document.getElementById('logoPanel');
+
+    let items = [];
+    let currentCategoryId = '';
+    let current = 0;
+    let animating = false;
+    let touchStartX = null;
+    let cards = [];
+
+    function createImage(item) {
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = item.name;
+      img.loading = 'eager';
+      img.addEventListener('error', () => {
+        img.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+            <rect width="800" height="800" fill="#171d2b"/>
+            <text x="400" y="410" text-anchor="middle" fill="#8b95aa" font-size="34" font-family="sans-serif">图片待替换</text>
+          </svg>`);
+      });
+      return img;
+    }
+
+    function buildCards() {
+      drum.innerHTML = '';
+      cards = items.map(item => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.appendChild(createImage(item));
+        drum.appendChild(card);
+        return card;
+      });
+    }
+
+    function layout() {
+      if (!items.length) {
+        titleEl.textContent = '暂无展品';
+        descEl.textContent = '请在 categoryPages 中为当前分类添加 items。';
+        labelEl.textContent = '口味 00';
+        counterEl.textContent = '00 / 00';
+        return;
+      }
+
+      const n = items.length;
+      const width = drum.clientWidth || 600;
+      const isDesktop = window.matchMedia('(min-width: 901px)').matches;
+      const radius = width * (isDesktop ? 0.27 : 0.44);
+      const gap = items.length > 6 ? Math.min(44, 320 / items.length) : 44;
+
+      cards.forEach((card, index) => {
+        let rel = ((index - current) % n + n) % n;
+        if (rel > n / 2) rel -= n;
+
+        const deg = rel * gap;
+        const rad = deg * Math.PI / 180;
+        const absDeg = Math.abs(deg);
+
+        const x = Math.sin(rad) * radius;
+        const y = (1 - Math.cos(rad)) * radius * 0.10;
+        const rotate = Math.max(-13, Math.min(13, deg * 0.28));
+        const scale = 1 - Math.min(absDeg, 96) / 96 * 0.34;
+        const blur = Math.min(absDeg, 96) / 96 * 6;
+        card.style.boxShadow = absDeg < 1
+          ? '0 34px 90px rgba(0,0,0,.58), 0 0 0 1px rgba(255,255,255,.2), 0 0 60px rgba(120,190,255,.12)'
+          : '0 26px 70px rgba(0,0,0,.5)';
+        const opacity = absDeg > 78 ? 0 : Math.max(0, 1 - absDeg / 92) * 0.92 + (absDeg < 1 ? 0.08 : 0);
+
+        card.style.transform =
+          `translate3d(calc(-50% + ${x.toFixed(2)}px), calc(-50% + ${y.toFixed(2)}px), 0) rotate(${rotate.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.filter = blur < 0.35 ? 'none' : `blur(${blur.toFixed(2)}px)`;
+        card.style.zIndex = String(Math.round(200 - absDeg * 2));
+        card.style.pointerEvents = absDeg < 1 ? 'auto' : 'none';
+        card.style.visibility = absDeg > 78 ? 'hidden' : 'visible';
+      });
+
+      const active = items[current];
+      titleEl.textContent = active.name;
+      descEl.textContent = active.description;
+      labelEl.textContent = `口味 ${String(current + 1).padStart(2, '0')}`;
+      counterEl.textContent = `${String(current + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+    }
+
+    function buildCategories() {
+      categoryScroll.innerHTML = '';
+      items.forEach((item, index) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'category-chip' + (index === current ? ' active' : '');
+        chip.textContent = item.name;
+        chip.addEventListener('click', () => goTo(index));
+        categoryScroll.appendChild(chip);
+      });
+    }
+
+    function updateCategoryActive() {
+      Array.from(categoryScroll.children).forEach((chip, index) => {
+        chip.classList.toggle('active', index === current);
+      });
+    }
+
+    function measureDescriptionHeight() {
+      if (!items.length) {
+        descEl.style.minHeight = '';
+        return;
+      }
+
+      const originalText = descEl.textContent;
+      let maxHeight = 0;
+
+      items.forEach(item => {
+        descEl.textContent = item.description || '';
+        maxHeight = Math.max(maxHeight, descEl.scrollHeight);
+      });
+
+      descEl.textContent = originalText;
+      descEl.style.minHeight = maxHeight > 0 ? `${maxHeight}px` : '';
+    }
+
+    function goTo(index) {
+      if (!items.length) return;
+      const target = ((index % items.length) + items.length) % items.length;
+      if (target === current) return;
+
+      current = target;
+      layout();
+      updateCategoryActive();
+    }
+
+    function setLogoOpen(open) {
+      logoPanel.classList.toggle('open', open);
+      logoToggle.setAttribute('aria-expanded', String(open));
+      logoToggle.setAttribute('aria-label', open ? '关闭图片' : '打开图片');
+      logoPanel.setAttribute('aria-hidden', String(!open));
+    }
+
+    function closeLogo() {
+      setLogoOpen(false);
+    }
+
+    function setMenuOpen(open) {
+      if (open) closeLogo();
+      menuPanel.classList.toggle('open', open);
+      menuToggle.setAttribute('aria-expanded', String(open));
+      menuPanel.setAttribute('aria-hidden', String(!open));
+    }
+
+    function closeMenu() {
+      setMenuOpen(false);
+    }
+
+    function toggleMenu() {
+      setMenuOpen(!menuPanel.classList.contains('open'));
+    }
+
+    function toggleLogo() {
+      const open = !logoPanel.classList.contains('open');
+      if (open) closeMenu();
+      setLogoOpen(open);
+    }
+
+    function renderMenu() {
+      menuList.innerHTML = '';
+
+      categoryPages.forEach(page => {
+        const link = document.createElement('a');
+        link.className = 'menu-item' + (page.id === currentCategoryId ? ' active' : '');
+        link.setAttribute('role', 'menuitem');
+        link.href = `#/${encodeURIComponent(page.id)}`;
+        link.dataset.categoryId = page.id;
+        link.textContent = page.name;
+        menuList.appendChild(link);
+      });
+    }
+
+    function getCategoryIdFromHash() {
+      const raw = location.hash.replace(/^#\/?/, '').trim();
+      if (!raw) return categoryPages[0]?.id || '';
+
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
+
+    function findCategory(id) {
+      return categoryPages.find(page => page.id === id) || categoryPages[0];
+    }
+
+    function loadCategory(id, options = {}) {
+      const page = findCategory(id);
+      if (!page) return;
+
+      currentCategoryId = page.id;
+      items = page.items.map(item => ({ ...item }));
+      current = 0;
+
+      buildCards();
+      buildCategories();
+      measureDescriptionHeight();
+      layout();
+      updateCategoryActive();
+      renderMenu();
+
+      document.title = `${page.name} - SyVape`;
+
+      if (options.replaceHash) {
+        const hash = `#/${encodeURIComponent(page.id)}`;
+        if (location.hash !== hash) {
+          history.replaceState(null, '', hash);
+        }
+      }
+
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      closeMenu();
+      closeLogo();
+    }
+
+    function next() { goTo(current + 1); }
+    function prev() { goTo(current - 1); }
+
+    document.getElementById('prevBtn').addEventListener('click', prev);
+    document.getElementById('nextBtn').addEventListener('click', next);
+
+    menuToggle.addEventListener('click', toggleMenu);
+    logoToggle.addEventListener('click', toggleLogo);
+
+    menuList.addEventListener('click', event => {
+      if (event.target.closest('.menu-item')) {
+        closeMenu();
+      }
+    });
+
+    document.addEventListener('pointerdown', event => {
+      if (!menuPanel.contains(event.target) && !menuToggle.contains(event.target)) {
+        closeMenu();
+      }
+      if (!logoPanel.contains(event.target) && !logoToggle.contains(event.target)) {
+        closeLogo();
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeMenu();
+        closeLogo();
+      }
+      if (event.key === 'ArrowLeft') prev();
+      if (event.key === 'ArrowRight') next();
+    });
+
+    window.addEventListener('hashchange', () => {
+      loadCategory(getCategoryIdFromHash());
+    });
+
+    const gallery = document.querySelector('.gallery');
+
+    gallery.addEventListener('touchstart', event => {
+      touchStartX = event.changedTouches[0].clientX;
+    }, { passive: true });
+
+    gallery.addEventListener('touchend', event => {
+      if (touchStartX === null) return;
+      const delta = event.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(delta) > 44) delta < 0 ? next() : prev();
+      touchStartX = null;
+    }, { passive: true });
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        measureDescriptionHeight();
+        layout();
+      }, 120);
+    });
+
+    loadCategory(getCategoryIdFromHash(), { replaceHash: true });
+
+    requestAnimationFrame(() => {
+      measureDescriptionHeight();
+      layout();
+      requestAnimationFrame(layout);
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        measureDescriptionHeight();
+        layout();
+      });
+    }
+  </script>
+</body>
+</html>
