@@ -735,7 +735,7 @@
   </style>
 </head>
 <body>
-  <!-- Logo 展示位：将 images/logo.png 替换为你的 Logo 路径；也可以直接把下面的 img 换成自己的图片标签。 -->
+  <!-- Logo 展示位 -->
   <button class="logo-mark" id="logoToggle" type="button" aria-label="打开图片" aria-haspopup="dialog" aria-expanded="false" aria-controls="logoPanel">
     <svg class="logo-placeholder" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 3l7 4v10l-7 4-7-4V7l7-4z"></path>
@@ -744,10 +744,10 @@
     <img class="logo-image" src="images/logo.png" alt="品牌 Logo" onerror="this.remove()">
   </button>
 
-  <!-- 左上角 Logo 图片面板：将 images/wx.png 替换为实际图片，建议使用 1:1 正方形图片。 -->
+  <!-- 左上角 Logo 面板 -->
   <div class="logo-panel" id="logoPanel" role="dialog" aria-label="图片" aria-hidden="true">
     <img class="logo-panel-image" src="images/wx.png" alt="图片" onerror="this.closest('.logo-panel').classList.add('is-missing')">
-    <div class="logo-panel-empty">请放置 images/wx.png<br>建议使用 1:1 正方形图片</div>
+    <div class="logo-panel-empty">wx.png<br>1:1 正方形图片</div>
   </div>
 
   <button class="menu-toggle" id="menuToggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel">
@@ -799,14 +799,7 @@
 
   <script>
     // ============================================================
-    // 一级分类通道：右上角菜单会自动读取这里的分类。
-    // 新增分类：复制下面任意一个 { id, name, items: [...] } 对象，
-    // 1. id：唯一英文标识，会出现在网址 #/id 中，不要重复；
-    // 2. name：菜单中显示的分类名称；
-    // 3. items：该分类页面内的展品列表，每个展品可填写
-    //    name（名称）、image（图片路径或网址）、description（描述）。
-    // 保存后刷新页面，菜单和对应页面会自动出现。
-    // ============================================================
+    // 商品数据（分类）
     const categoryPages = [
       {
         id: 'Dash',
@@ -879,7 +872,11 @@
           { name: '草莓雪冰', image: 'images/Hammer/Strawberry Ice Cream.avif', description: 'Strawberry Ice Cream' },
           { name: '西瓜冰', image: 'images/Hammer/Lush Ice.avif', description: 'Lush Ice' },
           { name: '水蜜桃冰', image: 'images/Hammer/Peach Ice.avif', description: 'Peach Ice' },
-          { name: '绿豆冰', image: 'images/Hammer/Ludou Ice.avif', description: 'Ludou Ice' }
+          { name: '绿豆冰', image: 'images/Hammer/Ludou Ice.avif', description: 'Ludou Ice' },
+          { name: '香芋冰', image: 'images/Hammer/Taro Ice.avif', description: 'Taro Ice' },
+          { name: '蓝拉兹柠檬', image: 'images/Hammer/Blue Lemon Razz.avif', description: 'Blue Lemon Razz' },
+          { name: '苹果', image: 'images/Hammer/Honeycrisp Apple.avif', description: 'Honeycrisp Apple' },
+          { name: '茉莉龙井', image: 'images/Hammer/Jasmine LongJing Tea.avif', description: 'Jasmine LongJing Tea' }
         ]
       },
       {
@@ -893,7 +890,12 @@
           { name: '杨枝甘露', image: 'images/Hammer Ultra/Mango Sago.avif', description: 'Mango Sago' },
           { name: '青提', image: 'images/Hammer Ultra/Green Grape.avif', description: 'Green Grape' },
           { name: '茉莉龙井', image: 'images/Hammer Ultra/Jasmine LongJing Tea.avif', description: 'Jasmine LongJing Tea' },
-          { name: '西瓜冰', image: 'images/Hammer Ultra/Watermelon Ice.avif', description: 'Watermelon Ice' }
+          { name: '西瓜冰', image: 'images/Hammer Ultra/Watermelon Ice.avif', description: 'Watermelon Ice' },
+          { name: '极地薄荷', image: 'images/Hammer Ultra/Polar Mint.avif', description: 'Polar Mint' },
+          { name: '春日绿洲', image: 'images/Hammer Ultra/Spring Oasis.avif', description: 'Spring Oasis' },
+          { name: '水蜜桃冰', image: 'images/Hammer Ultra/Peach Ice.avif', description: 'Peach Ice' },
+          { name: '西柚百香果', image: 'images/Hammer Ultra/Passion Grapefruit.avif', description: 'Passion Grapefruit' },
+          { name: '冰爽青柠', image: 'images/Hammer Ultra/Lemon Lime Ice.avif', description: 'Lemon Lime Ice' }
         ]
       },
       {
@@ -909,7 +911,14 @@
           { name: '矿泉水', image: 'images/Zgar Retro/Icy Aqua.jpg', description: 'Icy Aqua' },
           { name: '柠檬菠萝', image: 'images/Zgar Retro/Lemon Pineapple.jpg', description: 'Lemon Pineapple' },
           { name: '零度可乐', image: 'images/Zgar Retro/Zero Cola.jpg', description: 'Zero Cola' },
-          { name: '荔枝冰', image: 'images/Zgar Retro/Lychee Ice.png', description: 'Lychee Ice' }
+          { name: '荔枝冰', image: 'images/Zgar Retro/Lychee Ice.png', description: 'Lychee Ice' },
+          { name: '老冰棍', image: 'images/Zgar Retro/ice pop.jpg', description: 'ice pop' },
+          { name: '翡冷青提', image: 'images/Zgar Retro/frost grape.jpg', description: 'frost grape' },
+          { name: '冰润绿豆', image: 'images/Zgar Retro/ice mung bean.jpg', description: 'ice mung bean' },
+          { name: '草莓奇异果', image: 'images/Zgar Retro/strawberry kiwi.jpg', description: 'strawberry kiwi' },
+          { name: '清叶甘露', image: 'images/Zgar Retro/coconut water.jpg', description: 'coconut water' },
+          { name: '西柚百香果', image: 'images/Zgar Retro/grapefruit passionfruit.jpg', description: 'grapefruit passionfruit' },
+          { name: '冰爽青柠', image: 'images/Zgar Retro/icy lime.jpg', description: 'icy lime' }
         ]
       },
       {
